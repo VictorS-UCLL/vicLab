@@ -43,3 +43,5 @@ Bad:
 - K3s on Ubuntu again: it works, but the node stays a hand-maintained pet.
 - Three Talos nodes on one laptop: looks like HA, but they would share one disk,
   one power supply and one network card. Not real redundancy.
+
+> Amended by [ADR 0002](0002-bare-metal-talos-no-proxmox.md): Talos now runs bare metal, not as a Proxmox VM.
