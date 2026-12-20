@@ -1,0 +1,10 @@
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 195.130.130.1
+  - address: 8.8.8.8
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: talos-cp-01

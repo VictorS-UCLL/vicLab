@@ -1,0 +1,11 @@
+machine:
+  network:
+    interfaces:
+      - deviceSelector:
+          hardwareAddr: "00:68:eb:5b:5f:59"
+        dhcp: false
+        addresses:
+          - 192.168.0.50/24
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.0.1
