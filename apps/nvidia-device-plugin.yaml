@@ -1,0 +1,29 @@
+# Advertises the GTX 1650 to Kubernetes as nvidia.com/gpu: 1.
+# Only schedules on nodes labelled nvidia.com/gpu.present=true (talos/patches/gpu-node.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nvidia-device-plugin
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://nvidia.github.io/k8s-device-plugin
+    chart: nvidia-device-plugin
+    targetRevision: 0.20.2
+    helm:
+      valuesObject:
+        runtimeClassName: nvidia
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nvidia-device-plugin
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        # The plugin needs hostPath + privileged; Talos enforces 'baseline' by default.
+        pod-security.kubernetes.io/enforce: privileged
