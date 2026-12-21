@@ -1,85 +1,78 @@
 # vicLab
 
-Single-node Talos Kubernetes on Proxmox VE, rebuilt from git.
+My homelab: one old HP Pavilion laptop running Kubernetes on Talos Linux,
+managed entirely from this repo with Argo CD.
 
-> **Status:** v2 rebuild in progress (see [Status](#status)). v1 (K3s on a
-> hand-configured Ubuntu VM) keeps serving vic420.com until cutover.
+The rule is simple: **if it's not in git, it doesn't exist.** If the laptop dies,
+I reinstall Talos, run two scripts, and Argo CD rebuilds everything else from `main`.
 
-## Principle
+## The hardware
 
-Everything needed to rebuild this lab from zero lives in this repository,
-plus one age private key kept in a password manager. Nothing is configured
-by hand unless it is committed here the same day. If it is not in git, it
-does not exist.
-
-## Architecture
-
-```
-Proxmox VE 9 — HP Pavilion laptop (i7-9750H, 16 GB)
-└── VM 200  talos-cp-01  Talos Linux, single-node Kubernetes (control plane + workloads)
-    ├── Argo CD                pulls kubernetes/ from this repo       (planned)
-    ├── Traefik                ingress                                 (planned)
-    ├── cloudflared            Cloudflare Tunnel, no inbound ports     (planned)
-    └── kube-prometheus-stack  metrics and dashboards                  (planned)
-```
-
-- **Provisioning:** Terraform (`bpg/proxmox`), state in HCP Terraform, local execution.
-- **Node OS:** Talos Linux — immutable, API-driven, no SSH. Why: [ADR 0001](docs/adr/0001-talos-instead-of-k3s.md).
-- **Secrets:** SOPS + age. Only encrypted values are committed.
-- **Delivery:** GitOps for the Kubernetes layer (Argo CD pulls and reconciles).
-  The layers below it are push-based infrastructure as code.
-
-## Status
-
-| Step | State |
+| | |
 |---|---|
-| Least-privilege Proxmox API token for Terraform | ✅ [runbook](docs/runbooks/proxmox-terraform-token.md) |
-| Talos image (Image Factory schematic) + VM via Terraform | ✅ |
-| Talos secrets (encrypted) + machine config patches | ✅ |
-| Cluster bootstrap | ⏳ [#4](https://github.com/VictorS-UCLL/vicLab/issues/4) |
-| Argo CD + platform services | planned |
-| Portfolio migration and v1 cutover | planned |
-| Disaster-recovery drill: rebuild from zero, timed and documented | planned |
+| Machine | HP Pavilion laptop |
+| CPU / RAM | i7-9750H, 16 GB |
+| GPU | GTX 1650 Mobile, available to pods as `nvidia.com/gpu` |
+| OS | Talos Linux v1.14, bare metal, single node |
 
-Known gaps are tracked as issues labelled [`type/debt`](https://github.com/VictorS-UCLL/vicLab/issues?q=is%3Aissue+label%3Atype%2Fdebt).
+One node does everything: control plane and workloads. No high availability,
+and I'm fine with that. HA on one physical box doesn't protect you when the box dies.
 
-## Layout
+## What runs on it
 
-| Path | Contents | Applied by |
-|---|---|---|
-| `infra/` | Proxmox resources (Terraform) | me: `terraform apply` |
-| `talos/` | Talos image schematic, encrypted secrets, config patches | me: `talosctl apply-config` |
-| `ansible/` | Proxmox host baseline | me: `ansible-playbook` |
-| `kubernetes/bootstrap/` | Argo CD + root application | me, once |
-| `kubernetes/platform/` | Traefik, cloudflared, monitoring | Argo CD |
-| `kubernetes/apps/` | Workloads | Argo CD |
-| `docs/adr/` | Architecture decisions and why | — |
-| `docs/runbooks/` | Rebuild and recovery procedures | — |
+| App | What it does |
+|---|---|
+| Argo CD | Pulls `apps/` from this repo and keeps the cluster in sync. It also manages itself. |
+| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume. |
+| NVIDIA device plugin + RuntimeClass | Lets pods use the GPU. |
+| claude-access | A read-only identity for AI tooling: can look, can't touch, can't see Secrets. |
 
-Folders appear when they get real content; empty placeholders are not committed.
+## Why these choices
 
-## How changes are made
+- **Talos instead of K3s on Ubuntu.** No SSH, no shell, nothing to drift. My last setup
+  had important stuff living only on the server. Never again. [ADR 0001](docs/adr/0001-talos-instead-of-k3s.md)
+- **Bare metal instead of Proxmox.** The GPU couldn't be passed through to the VM, and
+  Proxmox was eating 2 GB of RAM to host a single VM. [ADR 0002](docs/adr/0002-bare-metal-talos-no-proxmox.md)
+- **GitOps with Argo CD.** Changes go through a PR, never `kubectl apply` by hand.
 
-Issue → branch → pull request → rebase merge. `main` is protected: no direct
-pushes, no force pushes, linear history. Every pull request carries its
-verification evidence (plan output, `talosctl`/`kubectl` checks) and a rollback
-note. Details for humans and AI agents: [AGENTS.md](AGENTS.md).
+## Repo layout
 
-## Security model
+```
+talos/       Image Factory schematic, machine config patches, encrypted secrets
+bootstrap/   One-time Argo CD install, then hands over to apps/root.yaml
+apps/        Argo CD Applications (app of apps), one file per app
+manifests/   Kustomize folders the apps point to
+docs/adr/    Why things are the way they are
+```
 
-- No plaintext secrets in git. SOPS rules live in `.sops.yaml`. GitHub secret
-  scanning with push protection is on, but it only recognises known token
-  formats, so it is not a reliable net for SOPS mistakes. An automated check
-  is planned ([#5](https://github.com/VictorS-UCLL/vicLab/issues/5)); until
-  then the manual checks in AGENTS.md are mandatory.
-- Terraform reaches Proxmox through a dedicated `terraform@pve` token with a
-  minimal role, never as root.
-- Nodes hold no hand-placed credentials and have no SSH: Talos is managed only
-  through its API.
-- Generated configs containing plaintext secrets (`talosconfig`, Talos machine
-  configs, kubeconfig) are build artifacts kept outside the repository.
+## Rebuild from zero
 
-## Tooling
+1. Boot the Pavilion from a Talos ISO built with `talos/schematic.yaml` on [Image Factory](https://factory.talos.dev).
+2. `./talos/gen-config.sh` decrypts the secrets and generates the machine config outside the repo.
+3. Apply the config and bootstrap the node with `talosctl`.
+4. `./bootstrap/install.sh` installs Argo CD and points it at `apps/`. Argo CD does the rest.
 
-CLI versions are pinned in `mise.toml`. On a fresh machine: `mise install`.
-Work happens from WSL (Ubuntu) on Windows; see [AGENTS.md](AGENTS.md#2-environment).
+All CLI versions are pinned in `mise.toml`, so `mise install` gets the right tools.
+
+## How I make changes
+
+Branch, PR, review, merge. `main` is protected, and Argo CD only ever syncs `main`.
+Every version is pinned: Helm charts, images, Kustomize refs. No `latest`.
+
+## Secrets
+
+Encrypted with SOPS + age before they're committed (rules in `.sops.yaml`). The only
+thing that lives outside the repo is the age key, kept in my password manager.
+Generated configs with plaintext secrets (machine configs, talosconfig, kubeconfig)
+stay outside the repo and get deleted after use.
+
+## What's next
+
+- Ingress (Traefik) and a Cloudflare Tunnel, so nothing needs an open port
+- Monitoring with kube-prometheus-stack
+- Move my portfolio onto this cluster
+- Backups for etcd and volumes ([#7](https://github.com/VictorS-UCLL/vicLab/issues/7))
+- CI that blocks unencrypted secrets ([#5](https://github.com/VictorS-UCLL/vicLab/issues/5))
+- A real disaster-recovery drill: wipe it, rebuild it, time it
+
+Working with AI agents on this repo? Read [AGENTS.md](AGENTS.md) first.
