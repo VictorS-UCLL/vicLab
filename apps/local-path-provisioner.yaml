@@ -1,0 +1,19 @@
+# Default StorageClass: PVCs become folders on the Talos user volume (/var/mnt/local-path-provisioner, ~402 GB).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: local-path-provisioner
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VictorS-UCLL/vicLab.git
+    targetRevision: main
+    path: manifests/local-path-provisioner
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: local-path-storage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

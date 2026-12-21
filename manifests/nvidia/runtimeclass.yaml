@@ -1,0 +1,6 @@
+# Containers with runtimeClassName: nvidia run through the NVIDIA container toolkit (Talos extension).
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: nvidia
+handler: nvidia
