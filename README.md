@@ -1,78 +1,158 @@
 # vicLab
 
-My homelab: one old HP Pavilion laptop running Kubernetes on Talos Linux,
+*one laptop · one node · everything from git*
+
+![Talos](https://img.shields.io/badge/Talos-v1.14.7-ff7300?style=flat-square)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.37-326ce5?style=flat-square&logo=kubernetes&logoColor=white)
+![Argo CD](https://img.shields.io/badge/GitOps-Argo%20CD-ef7b4d?style=flat-square&logo=argo&logoColor=white)
+![GPU](https://img.shields.io/badge/GPU-GTX%201650-76b900?style=flat-square&logo=nvidia&logoColor=white)
+![Nodes](https://img.shields.io/badge/nodes-1-lightgrey?style=flat-square)
+
+My homelab: an old HP Pavilion gaming laptop running Kubernetes on bare-metal Talos Linux,
 managed entirely from this repo with Argo CD.
 
-The rule is simple: **if it's not in git, it doesn't exist.** If the laptop dies,
-I reinstall Talos, run two scripts, and Argo CD rebuilds everything else from `main`.
+**If it's not in git, it doesn't exist.** The laptop holds no hand-made state. If it dies,
+I reinstall Talos from the files in `talos/`, run one script, and Argo CD rebuilds the rest from `main`.
 
-## The hardware
+---
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    subgraph pavilion[HP Pavilion · bare metal]
+        talos[Talos Linux<br/>no SSH, API only] --> k8s[Kubernetes]
+        argo[Argo CD] -->|applies apps/ + manifests/| k8s
+        k8s --> pods[storage · GPU plugin · apps]
+    end
+
+    me([me]) -->|branch, PR, merge| repo[(GitHub<br/>vicLab · main)]
+    me -->|talosctl<br/>talos/ config| talos
+    repo -->|pulled by| argo
+    claude([Claude Code]) -.->|read-only| k8s
+```
+
+Two ways in, on purpose:
+
+- **The OS layer is pushed.** I apply `talos/` with `talosctl`. Argo CD runs *inside* the cluster,
+  so it can't manage the machine underneath itself.
+- **Everything else is pulled.** Argo CD watches `apps/` on `main`. A new service is one new
+  file and a merged PR. Manual changes in the cluster get reverted.
+
+## The box
 
 | | |
 |---|---|
-| Machine | HP Pavilion laptop |
-| CPU / RAM | i7-9750H, 16 GB |
-| GPU | GTX 1650 Mobile, available to pods as `nvidia.com/gpu` |
-| OS | Talos Linux v1.14, bare metal, single node |
+| Machine | HP Pavilion 15 gaming laptop (2019) |
+| CPU / RAM | Intel i7-9750H (6 cores / 12 threads), 16 GB |
+| GPU | NVIDIA GTX 1650 Mobile, 4 GB, available to pods as `nvidia.com/gpu` |
+| Disk | 512 GB NVMe: 100 GiB for Talos, ~400 GB for persistent volumes |
+| Network | Wired gigabit, static IP |
+| OS | Talos Linux v1.14.7, single node: control plane and workloads |
 
-One node does everything: control plane and workloads. No high availability,
-and I'm fine with that. HA on one physical box doesn't protect you when the box dies.
+No high availability, and that's deliberate. Three nodes on one laptop would share one disk,
+one power supply and one network card. Fast, boring rebuilds from git beat fake redundancy.
 
 ## What runs on it
 
-| App | What it does |
-|---|---|
-| Argo CD | Pulls `apps/` from this repo and keeps the cluster in sync. It also manages itself. |
-| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume. |
-| NVIDIA device plugin + RuntimeClass | Lets pods use the GPU. |
-| claude-access | A read-only identity for AI tooling: can look, can't touch, can't see Secrets. |
+| App | What it does | Version |
+|---|---|---|
+| Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. | chart 10.18.0 |
+| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. | v0.0.37 |
+| NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. | chart 0.20.2 |
+| claude-access | Read-only identity for AI tooling: can look, can't change anything, can't read Secrets. | — |
 
-## Why these choices
+## Roadmap
 
-- **Talos instead of K3s on Ubuntu.** No SSH, no shell, nothing to drift. My last setup
-  had important stuff living only on the server. Never again. [ADR 0001](docs/adr/0001-talos-instead-of-k3s.md)
-- **Bare metal instead of Proxmox.** The GPU couldn't be passed through to the VM, and
-  Proxmox was eating 2 GB of RAM to host a single VM. [ADR 0002](docs/adr/0002-bare-metal-talos-no-proxmox.md)
-- **GitOps with Argo CD.** Changes go through a PR, never `kubectl apply` by hand.
+- [x] **Bare-metal Talos.** Proxmox removed, GPU working in pods ([ADR 0002](docs/adr/0002-bare-metal-talos-no-proxmox.md))
+- [x] **GitOps.** One-command bootstrap, app of apps, Argo CD managing itself
+- [x] **Read-only access for AI agents.** Claude Code can inspect the cluster, changes go through PRs
+- [ ] **Exposure.** Envoy Gateway (Gateway API) and a Cloudflare Tunnel, so nothing needs an open port
+- [ ] **Admin access over Tailscale only.** Argo CD, Grafana and the cluster APIs never touch the internet
+- [ ] **Monitoring.** kube-prometheus-stack
+- [ ] **Apps.** My portfolio site, and Syncthing as the always-on sync hub for my notes
+- [ ] **Local LLMs.** Ollama on the GTX 1650, with my desktop's RTX 4080 as the main endpoint over Tailscale
+- [ ] **Backups and a real DR drill.** Wipe it, rebuild it from git, time it
 
-## Repo layout
-
-```
-talos/       Image Factory schematic, machine config patches, encrypted secrets
-bootstrap/   One-time Argo CD install, then hands over to apps/root.yaml
-apps/        Argo CD Applications (app of apps), one file per app
-manifests/   Kustomize folders the apps point to
-docs/adr/    Why things are the way they are
-```
+Details live in the [issues](https://github.com/VictorS-UCLL/vicLab/issues).
 
 ## Rebuild from zero
 
-1. Boot the Pavilion from a Talos ISO built with `talos/schematic.yaml` on [Image Factory](https://factory.talos.dev).
-2. `./talos/gen-config.sh` decrypts the secrets and generates the machine config outside the repo.
-3. Apply the config and bootstrap the node with `talosctl`.
-4. `./bootstrap/install.sh` installs Argo CD and points it at `apps/`. Argo CD does the rest.
+Every CLI version is pinned in `mise.toml`.
 
-All CLI versions are pinned in `mise.toml`, so `mise install` gets the right tools.
+```bash
+mise install
 
-## How I make changes
+# 1. Installer image: the schematic lists the extensions (NVIDIA driver, Intel microcode, Realtek firmware)
+curl -X POST --data-binary @talos/schematic.yaml https://factory.talos.dev/schematics
+#    download https://factory.talos.dev/image/<schematic-id>/v1.14.7/metal-amd64.iso
+#    and write it to a USB stick (Rufus: DD mode). Boot the laptop from it.
 
-Branch, PR, review, merge. `main` is protected, and Argo CD only ever syncs `main`.
-Every version is pinned: Helm charts, images, Kustomize refs. No `latest`.
+# 2. Machine config: decrypts the secrets and renders it outside the repo (~/viclab-gen/generated)
+./talos/gen-config.sh
 
-## Secrets
+# 3. Install Talos (wipes the disk) and start Kubernetes
+talosctl apply-config --insecure -n <ip-shown-on-screen> --file ~/viclab-gen/generated/controlplane.yaml
+cp ~/viclab-gen/generated/talosconfig ~/viclab-gen/talosconfig
+export TALOSCONFIG=~/viclab-gen/talosconfig
+talosctl config endpoint 192.168.0.50 && talosctl config node 192.168.0.50
+talosctl bootstrap                        # once, ever
+talosctl kubeconfig ~/viclab-gen/kubeconfig && export KUBECONFIG=~/viclab-gen/kubeconfig
+rm -rf ~/viclab-gen/generated             # plaintext secrets: keep only talosconfig + kubeconfig
 
-Encrypted with SOPS + age before they're committed (rules in `.sops.yaml`). The only
-thing that lives outside the repo is the age key, kept in my password manager.
-Generated configs with plaintext secrets (machine configs, talosconfig, kubeconfig)
-stay outside the repo and get deleted after use.
+# 4. Hand over to git
+./bootstrap/install.sh
+```
 
-## What's next
+After step 4, Argo CD installs everything in `apps/`. The GPU comes back on its own: the node label
+it needs is part of the Talos config, not a manual `kubectl label`.
 
-- Ingress (Traefik) and a Cloudflare Tunnel, so nothing needs an open port
-- Monitoring with kube-prometheus-stack
-- Move my portfolio onto this cluster
-- Backups for etcd and volumes ([#7](https://github.com/VictorS-UCLL/vicLab/issues/7))
-- CI that blocks unencrypted secrets ([#5](https://github.com/VictorS-UCLL/vicLab/issues/5))
-- A real disaster-recovery drill: wipe it, rebuild it, time it
+## Repo map
 
-Working with AI agents on this repo? Read [AGENTS.md](AGENTS.md) first.
+```
+talos/
+├── schematic.yaml       Image Factory: which extensions go into the installer
+├── patches/             machine config, Talos 1.14 document format
+├── secrets.sops.yaml    cluster identity, encrypted
+└── gen-config.sh        render the machine config from the above
+bootstrap/install.sh     one-time Argo CD install, then hand over to apps/root.yaml
+apps/                    Argo CD Applications (app of apps), one file per app
+manifests/               Kustomize folders the apps point to
+docs/adr/                why things are the way they are
+AGENTS.md                rules for AI agents working in this repo
+```
+
+## Security model
+
+- **`main` is protected.** Every change goes through a PR, and Argo CD only ever syncs `main`.
+- **Secrets are encrypted before they're committed** (SOPS + age, rules in `.sops.yaml`).
+  The age key never touches the repo: it lives on my workstation and in my password manager.
+- **Admin credentials stay off the repo.** The talosconfig and kubeconfig live only on my workstation.
+  Rendered machine configs contain plaintext secrets, so they're written outside the repo and deleted after use.
+- **Everything is pinned.** Helm charts, Kustomize refs, the Talos version and its extensions. No `latest`.
+- **Privilege is the exception.** Talos enforces the `baseline` pod security level. Only the two
+  namespaces that need host access (local storage, GPU plugin) are labelled `privileged`.
+- **AI tooling is read-only.** A dedicated ServiceAccount bound to `view` (no Secrets), a Talos
+  `os:reader` client certificate, and allow/ask/deny rules in `.claude/settings.json`.
+
+## Things that bit me
+
+- **Talos 1.14 split the machine config into separate documents.** Patches written for the old
+  all-in-one format conflicted with the new `ResolverConfig`, `HostnameConfig` and `KubeNodeConfig`.
+  `talosctl validate` caught it before anything was installed.
+- **The NVIDIA device plugin scheduled zero pods.** Its chart only runs on nodes labelled as having
+  an NVIDIA GPU, a label normally set by Node Feature Discovery. Fixed with a label in the Talos config.
+- **Cloudflare's 1.1.1.1 stops answering Belgian IPs in January 2027** (a court order about piracy
+  blocking). The node uses my ISP's resolver plus Google instead.
+- **`local-path` deletes the data when the volume claim is deleted.** Combined with Argo CD pruning,
+  removing an app from git would delete its data. That has to be settled before any stateful app moves in.
+
+## History
+
+v1 was K3s on Ubuntu VMs under Proxmox, set up by hand over SSH. It worked, but too much of it lived
+only on the server, and the GPU was never usable. This repo is the rebuild: the git history and
+[the ADRs](docs/adr/) tell the story of how it got here.
+
+---
+
+Working on this repo with an AI agent? Start with [AGENTS.md](AGENTS.md).
