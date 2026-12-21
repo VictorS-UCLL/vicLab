@@ -33,3 +33,26 @@ subjects:
   - kind: ServiceAccount
     name: claude-readonly
     namespace: claude-access
+---
+# "view" doesn't cover Argo CD's own resource types. Allow reading them; they contain no secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argocd-readonly
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications", "applicationsets", "appprojects"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-readonly-argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argocd-readonly
+subjects:
+  - kind: ServiceAccount
+    name: claude-readonly
+    namespace: claude-access
