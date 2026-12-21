@@ -1,0 +1,35 @@
+# Read-only identity for Claude Code (and any other tooling that should only look).
+# Bound to the built-in "view" ClusterRole: read most resources, but NOT Secrets, and no writes.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claude-access
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claude-readonly
+  namespace: claude-access
+---
+# Long-lived token for the kubeconfig. Kubernetes fills in the token; nothing secret is in Git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: claude-readonly-token
+  namespace: claude-access
+  annotations:
+    kubernetes.io/service-account.name: claude-readonly
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-readonly-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: claude-readonly
+    namespace: claude-access

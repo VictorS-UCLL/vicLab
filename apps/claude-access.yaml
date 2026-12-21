@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: claude-access
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VictorS-UCLL/vicLab.git
+    targetRevision: main
+    path: manifests/claude-access
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: claude-access
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
