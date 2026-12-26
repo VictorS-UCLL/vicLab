@@ -14,3 +14,6 @@ kubeconfig
 .idea/
 .DS_Store
 .claude/settings.local.json
+
+# Where the admin login is on this computer, for mise
+mise.local.toml
