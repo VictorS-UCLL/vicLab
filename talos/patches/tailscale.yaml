@@ -8,3 +8,4 @@ environment:
   - TS_USERSPACE=true # my devices can reach vicLab, but nothing on vicLab can reach my devices
   - TS_AUTH_ONCE=true # stay logged in after a restart
   - TS_BOOT_TIMEOUT=10m # how long the login link works, the standard is 1 minute
+  - TS_STATE_DIR=/var/lib/tailscale/viclab # where it keeps its login. Another folder name means a completely new login
