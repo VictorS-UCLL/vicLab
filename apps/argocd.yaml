@@ -9,7 +9,7 @@ spec:
   source:
     repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    targetRevision: 10.18.0  # MUST match ARGOCD_CHART_VERSION in bootstrap/install.sh
+    targetRevision: 10.20.14  # MUST match ARGOCD_CHART_VERSION in bootstrap/install.sh
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

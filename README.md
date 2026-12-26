@@ -61,7 +61,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 
 | App | What it does | Version |
 |---|---|---|
-| Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. | chart 10.18.0 |
+| Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. | chart 10.20.14 |
 | local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. | v0.0.37 |
 | NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. | chart 0.20.2 |
 | vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). | the commit in `kustomization.yaml` |
