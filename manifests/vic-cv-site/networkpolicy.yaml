@@ -1,0 +1,18 @@
+# The website only answers cloudflared, and can't open a connection to anything itself.
+# So someone who breaks into it can't go on to Argo CD, my home network or the internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vic-cv-site
+  namespace: vic-cv-site
+spec:
+  podSelector: {} # every pod in this namespace
+  policyTypes: [Ingress, Egress] # in and out are both closed, except for the rules below
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflared # Kubernetes gives every namespace this label
+      ports:
+        - port: http
+  # No egress rules, so nothing may go out. Answers to a visitor are part of the visitor's connection.

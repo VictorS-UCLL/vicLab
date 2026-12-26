@@ -13,6 +13,7 @@ talosctl gen config viclab "https://$NODE_IP:6443" \
   --with-secrets "$OUT/secrets.yaml" \
   --config-patch @talos/patches/install.yaml \
   --config-patch @talos/patches/network.yaml \
+  --config-patch @talos/patches/network-policies.yaml \
   --config-patch @talos/patches/dns-hostname.yaml \
   --config-patch @talos/patches/single-node.yaml \
   --config-patch @talos/patches/storage.yaml \

@@ -74,7 +74,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 - [x] **GitOps.** One-command bootstrap, app of apps, Argo CD managing itself
 - [x] **Read-only access for AI agents.** Claude Code can inspect the cluster, changes go through PRs
 - [x] **My website, online.** Through a Cloudflare Tunnel, so nothing needs an open port ([ADR 0003](docs/adr/0003-cloudflare-tunnel-config-in-git.md))
-- [ ] **Network policies.** Every app can only reach what it needs, starting with the two that face the internet
+- [x] **Network policies.** The website and the tunnel can only reach what they need
 - [ ] **Automatic updates.** A new version of the website opens a PR here
 - [ ] **Admin access over Tailscale only.** Argo CD, Grafana and the cluster APIs never touch the internet
 - [ ] **Monitoring.** kube-prometheus-stack
@@ -140,6 +140,8 @@ AGENTS.md                rules for AI agents working in this repo
   Rendered machine configs contain plaintext secrets, so they're written outside the repo and deleted after use.
 - **One way in.** The only public addresses are the ones in `manifests/cloudflared/config.yaml`.
   Everything else gets a 404, and the tunnel is opened from the inside.
+- **Apps on the internet are locked in.** Network policies let the website answer visitors and nothing else.
+  It can't reach Argo CD, the Kubernetes API, my home network or the internet.
 - **Everything is pinned.** Helm charts, Kustomize refs, the Talos version and its extensions. No `latest`.
 - **Privilege is the exception.** Talos enforces the `baseline` pod security level. Only the two
   namespaces that need host access (local storage, GPU plugin) are labelled `privileged`.
