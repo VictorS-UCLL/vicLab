@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: syncthing
+  namespace: syncthing
+spec:
+  replicas: 1 # never more: two of them would write to the same database
+  strategy:
+    type: Recreate # for the same reason, stop the old one before the new one starts
+  selector:
+    matchLabels:
+      app: syncthing
+  template:
+    metadata:
+      labels:
+        app: syncthing
+    spec:
+      automountServiceAccountToken: false # it has no business with the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # the image starts as root if you don't say anything
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault # only the system calls that normal programs use
+      containers:
+        - name: syncthing
+          # A tag can be moved to other contents later, a digest (@sha256) can't.
+          image: syncthing/syncthing:2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+          env:
+            # The settings page only listens inside the pod. So I need "kubectl port-forward" to open it,
+            # and other apps in the cluster can't reach it. The standard is 0.0.0.0, so everybody.
+            - name: STGUIADDRESS
+              value: 127.0.0.1:8384
+            - name: STNOUPGRADE # don't update itself, Renovate opens a pull request for that
+              value: "true"
+          ports:
+            - name: sync
+              containerPort: 22000
+          # Does it accept other devices? It can't check the settings page, because that is only open inside the pod.
+          readinessProbe:
+            tcpSocket:
+              port: sync
+          livenessProbe:
+            tcpSocket:
+              port: sync
+            periodSeconds: 30
+            failureThreshold: 10 # 5 minutes, because a big update of its database can take a while
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi # it needs the most when it reads all files for the first time
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/syncthing # settings go in config/, and I put every synced folder next to it
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: syncthing
+        - name: tmp # for temporary files, because the rest of the image is read-only
+          emptyDir: {}

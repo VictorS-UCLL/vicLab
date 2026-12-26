@@ -1,0 +1,19 @@
+# Always-on copy of my notes and school files, so my PC and laptop don't have to be on at the same time.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: syncthing
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VictorS-UCLL/vicLab.git
+    targetRevision: main
+    path: manifests/syncthing
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: syncthing
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
