@@ -129,6 +129,7 @@ apps/                    Argo CD Applications (app of apps), one file per app
 manifests/               Kustomize folders the apps point to
 docs/adr/                why things are the way they are
 AGENTS.md                rules for AI agents working in this repo
+.github/                 the check for readable secrets, and the GitHub settings of this repo as code
 ```
 
 ## Security model
@@ -136,6 +137,7 @@ AGENTS.md                rules for AI agents working in this repo
 - **`main` is protected.** Every change goes through a PR, and Argo CD only ever syncs `main`.
 - **Secrets are encrypted before they're committed** (SOPS + age, rules in `.sops.yaml`).
   The age key never touches the repo: it lives on my workstation and in my password manager.
+  A check on every PR fails if something readable slipped in.
 - **Admin credentials stay off the repo.** The talosconfig and kubeconfig live only on my workstation.
   Rendered machine configs contain plaintext secrets, so they're written outside the repo and deleted after use.
 - **One way in.** The only public addresses are the ones in `manifests/cloudflared/config.yaml`.
