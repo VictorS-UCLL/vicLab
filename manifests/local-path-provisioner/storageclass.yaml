@@ -1,0 +1,12 @@
+# Default StorageClass, so apps don't need storageClassName.
+# Replaces the "local-path" class from upstream, which deletes the data when a volume claim is deleted.
+# It has its own name because Kubernetes doesn't allow changing reclaimPolicy on a class that already exists.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-path-retain
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path # same provisioner as upstream, only the rules below are ours
+reclaimPolicy: Retain # claim deleted: the folder stays on the disk, and I clean it up by hand
+volumeBindingMode: WaitForFirstConsumer # only make the folder when a pod needs it (same as upstream)
