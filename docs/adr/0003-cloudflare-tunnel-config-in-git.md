@@ -37,5 +37,5 @@ without a readable copy in the repo:
 kubectl create secret generic tunnel-credentials --namespace cloudflared \
   --from-file=credentials.json=<file> --dry-run=client --output yaml \
   | sops encrypt --filename-override manifests/cloudflared/credentials.sops.yaml \
-  > manifests/cloudflared/credentials.sops.yaml
+      --output manifests/cloudflared/credentials.sops.yaml
 ```
