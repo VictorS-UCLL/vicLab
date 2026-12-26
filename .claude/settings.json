@@ -28,11 +28,25 @@
       "Bash(*--talosconfig*)",
       "Bash(*KUBECONFIG=*)",
       "Bash(*TALOSCONFIG=*)",
+      "Bash(mise x *)",
+      "Bash(mise exec *)",
+      "Bash(*.viclab/*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(sops *)",
+      "PowerShell(mise x *)",
+      "PowerShell(mise exec *)",
+      "PowerShell(*viclab-gen*)",
+      "PowerShell(*.viclab/*)",
+      "PowerShell(*--kubeconfig*)",
+      "PowerShell(*--talosconfig*)",
+      "PowerShell(*KUBECONFIG*=*)",
+      "PowerShell(*TALOSCONFIG*=*)",
       "Read(~/viclab-gen/**)",
       "Read(~/.config/sops/**)",
       "Read(~/.kube/**)",
       "Read(~/.talos/**)",
-      "Read(**/.env)"
+      "Read(**/.env)",
+      "Read(~/.viclab/**)"
     ]
   }
 }
