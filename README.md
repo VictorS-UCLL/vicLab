@@ -76,7 +76,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 - [x] **My website, online.** Through a Cloudflare Tunnel, so nothing needs an open port ([ADR 0003](docs/adr/0003-cloudflare-tunnel-config-in-git.md))
 - [x] **Network policies.** The website and the tunnel can only reach what they need
 - [x] **Automatic updates.** Renovate opens a PR for every new version, also of my website
-- [ ] **Admin access over Tailscale only.** Argo CD, Grafana and the cluster APIs never touch the internet
+- [x] **Admin access over Tailscale.** From anywhere, but never over the open internet ([ADR 0005](docs/adr/0005-tailscale-in-talos.md))
 - [ ] **Monitoring.** kube-prometheus-stack
 - [ ] **Syncthing,** as the always-on sync hub for my notes
 - [ ] **Local LLMs.** Ollama on the GTX 1650, with my desktop's RTX 4080 as the main endpoint over Tailscale
@@ -92,7 +92,7 @@ Every CLI version is pinned in `mise.toml`.
 ```bash
 mise install
 
-# 1. Installer image: the schematic lists the extensions (NVIDIA driver, Intel microcode, Realtek firmware)
+# 1. Installer image: the schematic lists the extensions (NVIDIA driver, Intel microcode, Realtek firmware, Tailscale)
 curl -X POST --data-binary @talos/schematic.yaml https://factory.talos.dev/schematics
 #    download https://factory.talos.dev/image/<schematic-id>/<version in talos/patches/install.yaml>/metal-amd64.iso
 #    and write it to a USB stick (Rufus: DD mode). Boot the laptop from it.
@@ -111,6 +111,14 @@ rm -rf ~/viclab-gen/generated             # plaintext secrets: keep only talosco
 
 # 4. Hand over to git. Also puts the key of the Cloudflare Tunnel in the cluster
 ./bootstrap/install.sh
+
+# 5. Log in to Tailscale: open the link from this log, then remove the old device and turn off key expiry
+#    for the new one on https://login.tailscale.com/admin/machines
+talosctl logs ext-tailscale | grep login.tailscale.com
+
+# 6. From now on, use the name instead of the IP address, so it works at home and everywhere else
+talosctl config endpoint talos-cp-01
+kubectl config set-cluster viclab --server=https://talos-cp-01:6443
 ```
 
 After step 4, Argo CD installs everything in `apps/`. The GPU comes back on its own: the node label
@@ -158,6 +166,8 @@ AGENTS.md                rules for AI agents working in this repo
   Rendered machine configs contain plaintext secrets, so they're written outside the repo and deleted after use.
 - **One way in.** The only public addresses are the ones in `manifests/cloudflared/config.yaml`.
   Everything else gets a 404, and the tunnel is opened from the inside.
+- **Admin access goes over Tailscale,** my own private network. My devices can reach the laptop, but nothing on the
+  laptop can use it to reach my devices. Talos and Kubernetes still ask for their own certificates.
 - **Apps on the internet are locked in.** Network policies let the website answer visitors and nothing else.
   It can't reach Argo CD, the Kubernetes API, my home network or the internet.
 - **Everything is pinned.** Helm charts, Kustomize refs, the Talos version and its extensions. No `latest`.

@@ -1,7 +1,7 @@
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
-  image: factory.talos.dev/metal-installer/3e0d64837468fdad9a2cc08e7a4a3c51635ecade1a738ec00c46bf86052a0fce:v1.14.7
+  image: factory.talos.dev/metal-installer/6b3479f1b8383fc983e1da6fda1fab01da680b6b35d38356b3504ce6a9980359:v1.14.9
 provisioning:
   diskSelector:
     match: disk.dev_path == "/dev/nvme0n1"

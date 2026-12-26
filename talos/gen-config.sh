@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NODE_IP="${NODE_IP:-192.168.0.50}"
-KUBERNETES_VERSION="1.37.1" # without this, a rebuild gets the version that talosctl likes best
+KUBERNETES_VERSION="1.37.4" # without this, a rebuild gets the version that talosctl likes best
 OUT="$HOME/viclab-gen/generated"
 mkdir -p "$OUT" && chmod 700 "$HOME/viclab-gen" "$OUT"
 
@@ -21,6 +21,7 @@ talosctl gen config viclab "https://$NODE_IP:6443" \
   --config-patch @talos/patches/storage.yaml \
   --config-patch @talos/patches/nvidia.yaml \
   --config-patch @talos/patches/gpu-node.yaml \
+  --config-patch @talos/patches/tailscale.yaml \
   --output-dir "$OUT" --force
 chmod 600 "$OUT"/*
 
