@@ -112,8 +112,8 @@ rm -rf ~/viclab-gen/generated             # plaintext secrets: keep only talosco
 # 4. Hand over to git. Also puts the key of the Cloudflare Tunnel in the cluster
 ./bootstrap/install.sh
 
-# 5. Log in to Tailscale: open the link from this log, then remove the old device and turn off key expiry
-#    for the new one on https://login.tailscale.com/admin/machines
+# 5. Log in to Tailscale: open the link from this log in a private window and sign in with GitHub. Then remove
+#    the old device and turn off key expiry for the new one on https://login.tailscale.com/admin/machines
 talosctl logs ext-tailscale | grep login.tailscale.com
 
 # 6. From now on, use the name instead of the IP address, so it works at home and everywhere else
@@ -178,6 +178,10 @@ AGENTS.md                rules for AI agents working in this repo
 
 ## Things that bit me
 
+- **After a Talos update, no app started again.** `talosctl upgrade` closes the node for new pods before the restart.
+  It should open it again, but it kept "retrying" while the laptop was already back. `kubectl uncordon talos-cp-01` fixed it.
+- **Tailscale joined the wrong network.** The browser was still logged in with another account, and after that
+  Tailscale held on to that login. Talos has no shell to log out with, so it got a new, empty folder (`TS_STATE_DIR`).
 - **Talos 1.14 split the machine config into separate documents.** Patches written for the old
   all-in-one format conflicted with the new `ResolverConfig`, `HostnameConfig` and `KubeNodeConfig`.
   `talosctl validate` caught it before anything was installed.
