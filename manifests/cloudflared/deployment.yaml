@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  # One pod already makes four connections to Cloudflare. A second one only helps if there is a second node.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      automountServiceAccountToken: false # it has no business with the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault # only the system calls that normal programs use
+      containers:
+        - name: cloudflared
+          # A tag can be moved to other contents later, a digest (@sha256) can't.
+          image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "run"]
+          ports:
+            - name: metrics
+              containerPort: 2000
+          # /ready only says yes with at least one connection to Cloudflare.
+          # So during an update, the old pod stays until the new one is connected.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+          # cloudflared reconnects by itself. Only restart it after 5 minutes without any connection.
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cloudflared/config
+              readOnly: true
+            - name: creds
+              mountPath: /etc/cloudflared/creds
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: cloudflared # made from config.yaml, by kustomization.yaml
+        - name: creds
+          secret:
+            secretName: tunnel-credentials # from credentials.sops.yaml. The pod waits until it exists

@@ -1,0 +1,19 @@
+# The way in from the internet: a tunnel to Cloudflare, so no port of my home network is open.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudflared
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VictorS-UCLL/vicLab.git
+    targetRevision: main
+    path: manifests/cloudflared
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudflared
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

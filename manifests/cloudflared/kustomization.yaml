@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# credentials.sops.yaml is not in this list, because Argo CD can't decrypt it (docs/adr/0003).
+resources:
+  - namespace.yaml
+  - deployment.yaml
+configMapGenerator:
+  # Kustomize puts a piece of the contents in the name. So another config is another name, and that makes
+  # Kubernetes start a new pod. Otherwise cloudflared would keep running with the old one.
+  - name: cloudflared
+    namespace: cloudflared
+    files:
+      - config.yaml

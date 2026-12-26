@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudflared
+  labels:
+    # The strictest level, because everything from the internet comes in here.
+    pod-security.kubernetes.io/enforce: restricted

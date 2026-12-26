@@ -1,4 +1,4 @@
-# A fixed address inside the cluster: http://vic-cv-site.vic-cv-site. Nothing is reachable from outside yet.
+# A fixed address inside the cluster: http://vic-cv-site.vic-cv-site. cloudflared sends the visitors here.
 apiVersion: v1
 kind: Service
 metadata:
