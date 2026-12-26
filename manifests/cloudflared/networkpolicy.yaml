@@ -1,0 +1,45 @@
+# cloudflared can reach Cloudflare and the website, and nothing else in the cluster or in my home network.
+# A new app in config.yaml also needs a rule here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  podSelector: {} # every pod in this namespace
+  policyTypes: [Ingress, Egress] # in and out are both closed, except for the rules below
+  # No ingress rules: visitors come in through the connection that cloudflared opened itself.
+  egress:
+    # The website
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: vic-cv-site
+      ports:
+        - port: http
+    # The DNS server of the cluster, to look up names
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Cloudflare: any address on the internet, but only on the port for tunnels, and no private addresses
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - port: 7844
+          protocol: UDP
+        - port: 7844
+          protocol: TCP

@@ -1,0 +1,4 @@
+# Flannel, the network between the pods, ignores NetworkPolicies unless this is on.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+kubeNetworkPoliciesEnabled: true

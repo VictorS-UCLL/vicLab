@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - deployment.yaml
+  - networkpolicy.yaml
   - service.yaml
 images:
   # The tag is the commit of the website that was built. To deploy another version, change only this line.
