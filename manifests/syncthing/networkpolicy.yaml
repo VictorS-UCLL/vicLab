@@ -1,0 +1,14 @@
+# My devices connect to Syncthing, and it never has to connect to anything itself. So nothing may go out,
+# and it can't use Syncthing's public servers to find devices. They know its address instead (service.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: syncthing
+  namespace: syncthing
+spec:
+  podSelector: {} # every pod in this namespace
+  policyTypes: [Ingress, Egress] # in and out are both closed, except for the rule below
+  ingress:
+    # From anywhere, but it only talks to devices that I approved. Everything is encrypted.
+    - ports:
+        - port: sync

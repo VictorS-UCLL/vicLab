@@ -1,0 +1,15 @@
+# Everything Syncthing keeps: the synced files, its settings, and the key that makes it "this device".
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: syncthing
+  namespace: syncthing
+  annotations:
+    # Argo CD never deletes this claim, also not when it's gone from Git (docs/adr/0006)
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # No storageClassName, so it gets the default one, which keeps the data
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi # only a label here: local-path doesn't stop it from using more

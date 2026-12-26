@@ -66,6 +66,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 | NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. |
 | vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). |
 | cloudflared | The way in for visitors: a Cloudflare Tunnel, so my home network has no open port. |
+| syncthing | Always-on copy of my notes and school files, so my PC and laptop don't have to be on at the same time. At home or over Tailscale, never over the open internet. |
 | claude-access | Read-only identity for AI tooling: can look, can't change anything, can't read Secrets. |
 
 ## Roadmap

@@ -1,0 +1,18 @@
+# Opens a port on the laptop itself. My devices connect to one of these:
+# - tcp://talos-cp-01:22000, from anywhere, over Tailscale (talos/patches/tailscale.yaml sends it to this port)
+# - tcp://192.168.0.50:32200, at home, also when Tailscale is off
+# My router doesn't forward it, so it's not on the internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: syncthing
+  namespace: syncthing
+spec:
+  type: NodePort
+  selector:
+    app: syncthing
+  ports:
+    - name: sync
+      port: 22000
+      targetPort: sync
+      nodePort: 32200 # Kubernetes only allows 30000-32767 here, so not Syncthing's own 22000

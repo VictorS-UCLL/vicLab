@@ -9,3 +9,11 @@ environment:
   - TS_AUTH_ONCE=true # stay logged in after a restart
   - TS_BOOT_TIMEOUT=10m # how long the login link works, the standard is 1 minute
   - TS_STATE_DIR=/var/lib/tailscale/viclab # where it keeps its login. Another folder name means a completely new login
+  - TS_SERVE_CONFIG=/etc/tailscale/serve.json # the file below
+configFiles:
+  # Syncthing from outside my house: my devices connect to talos-cp-01:22000, and Tailscale passes it on to the port
+  # in manifests/syncthing/service.yaml. Without this it can't get there, because Tailscale passes everything on to
+  # 127.0.0.1, and Kubernetes doesn't open its ports on that address.
+  - mountPath: /etc/tailscale/serve.json
+    content: |
+      {"TCP": {"22000": {"TCPForward": "192.168.0.50:32200"}}}
