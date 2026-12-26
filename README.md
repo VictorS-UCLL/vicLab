@@ -62,7 +62,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 | App | What it does |
 |---|---|
 | Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. |
-| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. |
+| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. Data stays on the disk when an app is removed. |
 | NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. |
 | vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). |
 | cloudflared | The way in for visitors: a Cloudflare Tunnel, so my home network has no open port. |
@@ -190,7 +190,8 @@ AGENTS.md                rules for AI agents working in this repo
 - **Cloudflare's 1.1.1.1 stops answering Belgian IPs in January 2027** (a court order about piracy
   blocking). The node uses my ISP's resolver plus Google instead.
 - **`local-path` deletes the data when the volume claim is deleted.** Combined with Argo CD pruning,
-  removing an app from git would delete its data. That has to be settled before any stateful app moves in.
+  removing a claim from git would delete its data. Kubernetes doesn't let you change that on an existing StorageClass,
+  so there is a new one that keeps the data, `local-path-retain` ([ADR 0006](docs/adr/0006-keep-and-back-up-app-data.md)).
 
 ## History
 

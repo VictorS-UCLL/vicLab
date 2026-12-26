@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - github.com/rancher/local-path-provisioner/deploy?ref=v0.0.37
+  - storageclass.yaml
 patches:
   # Store volumes on the Talos user volume (survives a Talos reset of EPHEMERAL).
   - patch: |-
@@ -20,14 +21,13 @@ patches:
               }
             ]
           }
-  # Make it the default StorageClass, so apps don't need storageClassName.
+  # Leave out the upstream StorageClass: it deletes data together with the claim. Ours is in storageclass.yaml.
   - patch: |-
       apiVersion: storage.k8s.io/v1
       kind: StorageClass
       metadata:
         name: local-path
-        annotations:
-          storageclass.kubernetes.io/is-default-class: "true"
+      $patch: delete
   # Its helper pods use hostPath; Talos enforces 'baseline' by default.
   - patch: |-
       apiVersion: v1
