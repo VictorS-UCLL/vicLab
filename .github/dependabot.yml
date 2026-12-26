@@ -1,0 +1,8 @@
+# Only the actions in the workflow files. Renovate does everything else (renovate.json5),
+# but the key that it gets from GitHub may not change workflows.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

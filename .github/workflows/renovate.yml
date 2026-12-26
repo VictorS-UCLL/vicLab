@@ -1,0 +1,39 @@
+# Looks for newer versions of everything in this repo, and opens a pull request for each one.
+# It never merges: I do that. What it looks at is in .github/renovate.json5.
+name: renovate
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # every morning. Not on the hour, because that is when GitHub is busy
+  workflow_dispatch: # the "Run workflow" button, for when I don't want to wait
+
+permissions:
+  contents: read
+
+concurrency: renovate # never two at the same time
+
+jobs:
+  renovate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # make a branch with the new version. main itself only changes through a pull request
+      pull-requests: write
+      issues: write # labels and comments on a pull request count as an issue on GitHub
+      statuses: write # show on the pull request if a version is old enough
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for updates
+        env:
+          RENOVATE_TOKEN: ${{ github.token }} # GitHub makes this key for every run, and it expires after it
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          # GitHub's own robot. Its key isn't allowed to ask who it is, so Renovate has to be told.
+          RENOVATE_USERNAME: github-actions[bot]
+          RENOVATE_GIT_AUTHOR: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+        run: |
+          source .github/tools.env
+          docker run --rm --env RENOVATE_TOKEN --env RENOVATE_REPOSITORIES \
+            --env RENOVATE_USERNAME --env RENOVATE_GIT_AUTHOR "$RENOVATE"

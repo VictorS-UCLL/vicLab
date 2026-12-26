@@ -27,10 +27,10 @@ gh api -X PUT "repos/$REPO/vulnerability-alerts" --silent
 gh api -X PUT "repos/$REPO/automated-security-fixes" --silent
 echo "Dependabot security updates: done"
 
-# Workflows may only read, unless they ask for more. Actions must be pinned to a full commit, because a tag can be moved.
+# Workflows may only read, unless they ask for more. They may open pull requests, because Renovate does that. Actions must be pinned to a full commit, because a tag can be moved.
 # -F sends true or false, -f sends text.
 gh api -X PUT "repos/$REPO/actions/permissions/workflow" --silent \
-  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 gh api -X PUT "repos/$REPO/actions/permissions" --silent \
   -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
 echo "Actions: done"

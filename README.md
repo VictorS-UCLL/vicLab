@@ -2,8 +2,8 @@
 
 *one laptop · one node · everything from git*
 
-![Talos](https://img.shields.io/badge/Talos-v1.14.7-ff7300?style=flat-square)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.37-326ce5?style=flat-square&logo=kubernetes&logoColor=white)
+![Talos](https://img.shields.io/badge/OS-Talos%20Linux-ff7300?style=flat-square)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-bare%20metal-326ce5?style=flat-square&logo=kubernetes&logoColor=white)
 ![Argo CD](https://img.shields.io/badge/GitOps-Argo%20CD-ef7b4d?style=flat-square&logo=argo&logoColor=white)
 ![GPU](https://img.shields.io/badge/GPU-GTX%201650-76b900?style=flat-square&logo=nvidia&logoColor=white)
 ![Nodes](https://img.shields.io/badge/nodes-1-lightgrey?style=flat-square)
@@ -52,21 +52,21 @@ Two ways in, on purpose:
 | GPU | NVIDIA GTX 1650 Mobile, 4 GB, available to pods as `nvidia.com/gpu` |
 | Disk | 512 GB NVMe: 100 GiB for Talos, ~400 GB for persistent volumes |
 | Network | Wired gigabit, static IP |
-| OS | Talos Linux v1.14.7, single node: control plane and workloads |
+| OS | Talos Linux, single node: control plane and workloads |
 
 No high availability, and that's deliberate. Three nodes on one laptop would share one disk,
 one power supply and one network card. Fast, boring rebuilds from git beat fake redundancy.
 
 ## What runs on it
 
-| App | What it does | Version |
-|---|---|---|
-| Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. | chart 10.20.14 |
-| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. | v0.0.37 |
-| NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. | chart 0.20.2 |
-| vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). | the commit in `kustomization.yaml` |
-| cloudflared | The way in for visitors: a Cloudflare Tunnel, so my home network has no open port. | 2026.12.2 |
-| claude-access | Read-only identity for AI tooling: can look, can't change anything, can't read Secrets. | — |
+| App | What it does |
+|---|---|
+| Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. |
+| local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. |
+| NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. |
+| vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). |
+| cloudflared | The way in for visitors: a Cloudflare Tunnel, so my home network has no open port. |
+| claude-access | Read-only identity for AI tooling: can look, can't change anything, can't read Secrets. |
 
 ## Roadmap
 
@@ -75,7 +75,7 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 - [x] **Read-only access for AI agents.** Claude Code can inspect the cluster, changes go through PRs
 - [x] **My website, online.** Through a Cloudflare Tunnel, so nothing needs an open port ([ADR 0003](docs/adr/0003-cloudflare-tunnel-config-in-git.md))
 - [x] **Network policies.** The website and the tunnel can only reach what they need
-- [ ] **Automatic updates.** A new version of the website opens a PR here
+- [x] **Automatic updates.** Renovate opens a PR for every new version, also of my website
 - [ ] **Admin access over Tailscale only.** Argo CD, Grafana and the cluster APIs never touch the internet
 - [ ] **Monitoring.** kube-prometheus-stack
 - [ ] **Syncthing,** as the always-on sync hub for my notes
@@ -94,7 +94,7 @@ mise install
 
 # 1. Installer image: the schematic lists the extensions (NVIDIA driver, Intel microcode, Realtek firmware)
 curl -X POST --data-binary @talos/schematic.yaml https://factory.talos.dev/schematics
-#    download https://factory.talos.dev/image/<schematic-id>/v1.14.7/metal-amd64.iso
+#    download https://factory.talos.dev/image/<schematic-id>/<version in talos/patches/install.yaml>/metal-amd64.iso
 #    and write it to a USB stick (Rufus: DD mode). Boot the laptop from it.
 
 # 2. Machine config: decrypts the secrets and renders it outside the repo (~/viclab-gen/generated)
@@ -116,6 +116,21 @@ rm -rf ~/viclab-gen/generated             # plaintext secrets: keep only talosco
 After step 4, Argo CD installs everything in `apps/`. The GPU comes back on its own: the node label
 it needs is part of the Talos config, not a manual `kubectl label`.
 
+## Updates
+
+Every version is pinned, and Renovate opens a pull request when there is a newer one: once a week for most things,
+every morning for my website ([`renovate.json5`](.github/renovate.json5)). I read it and merge it, and Argo CD does the rest.
+
+Argo CD can't update what it runs on, so Talos and Kubernetes need one more command after the merge:
+
+```bash
+git switch main && git pull && mise install   # talosctl should have the new version too
+# Talos: the laptop restarts. Never skip a minor version (1.14 to 1.15 is fine, to 1.16 isn't)
+talosctl -n 192.168.0.50 upgrade --image "$(grep -o 'factory.talos.dev.*' talos/patches/install.yaml)"
+# Kubernetes: the version is in talos/gen-config.sh
+talosctl -n 192.168.0.50 upgrade-k8s --to <version>
+```
+
 ## Repo map
 
 ```
@@ -129,7 +144,7 @@ apps/                    Argo CD Applications (app of apps), one file per app
 manifests/               Kustomize folders the apps point to
 docs/adr/                why things are the way they are
 AGENTS.md                rules for AI agents working in this repo
-.github/                 the check for readable secrets, and the GitHub settings of this repo as code
+.github/                 the check for readable secrets, Renovate, and the GitHub settings of this repo as code
 ```
 
 ## Security model
