@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ARGOCD_CHART_VERSION="10.18.0"   # MUST match targetRevision in apps/argocd.yaml
+ARGOCD_CHART_VERSION="10.20.14"   # MUST match targetRevision in apps/argocd.yaml
 
 echo "Target cluster: $(kubectl config current-context)"
 read -rp "Bootstrap this cluster? [y/N] " ok
