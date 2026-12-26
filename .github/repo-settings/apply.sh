@@ -33,6 +33,9 @@ gh api -X PUT "repos/$REPO/actions/permissions/workflow" --silent \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 gh api -X PUT "repos/$REPO/actions/permissions" --silent \
   -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
+# Code from a stranger only runs after I have looked at it.
+gh api -X PUT "repos/$REPO/actions/permissions/fork-pr-contributor-approval" --silent \
+  -f approval_policy=all_external_contributors
 echo "Actions: done"
 
 # Update the ruleset if it exists, or else create it.
