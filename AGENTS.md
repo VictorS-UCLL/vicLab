@@ -37,6 +37,15 @@ Three things Argo CD can't do, so the owner runs a command after merging:
   `manifests/cloudflared/config.yaml` also needs a rule in the network policy next to it.
 - Before opening a PR, render what you changed (`kubectl kustomize manifests/<app>`), state what you verified, and what you didn't.
 
+## Before every PR: read it like an attacker
+The repo is public. Go through the whole diff and ask:
+1. **Does it tell too much?** Secrets, where logins are kept, or private things about the owner or somebody else.
+2. **Does it open something?** A new address or port, more rights for a pod or a workflow, or a wider network policy.
+3. **Does it run something from outside?** Then it has to be pinned to a digest or a commit, and come from the real maker.
+4. **If someone breaks into this part, where can they go next?**
+
+Write the answer in the PR under "Security", in one or two lines. Say it when you are not sure.
+
 ## Your cluster access
 Read-only: the Kubernetes `view` role, without Secrets and nodes. If something needs a write, say so and leave it to the owner.
 
