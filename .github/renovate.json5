@@ -1,0 +1,93 @@
+// What Renovate looks at. It runs every morning, from .github/workflows/renovate.yml.
+{
+  extends: ["config:recommended", ":disableDependencyDashboard"],
+
+  // New versions wait 3 days. If something is wrong with one, somebody has usually noticed by then.
+  minimumReleaseAge: "3 days",
+  minimumReleaseAgeBehaviour: "timestamp-optional", // not every source says when a version came out
+
+  // Once a week is enough, on Monday morning. The website below is the exception.
+  schedule: ["* 0-9 * * 1"],
+  timezone: "Europe/Brussels",
+  prHourlyLimit: 0, // it only runs once a day, so don't spread them out
+
+  // These need a setting or a right that the key doesn't have.
+  vulnerabilityAlerts: { enabled: false },
+  "github-actions": { enabled: false }, // Dependabot does the workflow files (dependabot.yml)
+
+  // Where the versions are. kustomization.yaml and mise.toml are found without help.
+  argocd: { managerFilePatterns: ["/^apps/.+\\.yaml$/"] },
+  kubernetes: { managerFilePatterns: ["/^manifests/.+\\.yaml$/"] },
+  customManagers: [
+    {
+      description: "Argo CD in the install script. It has to be the same version as in apps/argocd.yaml",
+      customType: "regex",
+      managerFilePatterns: ["/^bootstrap/install\\.sh$/"],
+      matchStrings: ['ARGOCD_CHART_VERSION="(?<currentValue>.+?)"'],
+      depNameTemplate: "argo-cd",
+      datasourceTemplate: "helm",
+      registryUrlTemplate: "https://argoproj.github.io/argo-helm",
+    },
+    {
+      description: "The programs that the workflows run",
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/tools\\.env$/"],
+      matchStrings: ["=(?<depName>\\S+?):(?<currentValue>\\S+?)@(?<currentDigest>sha256:\\w+)"],
+      datasourceTemplate: "docker",
+    },
+    {
+      description: "Talos",
+      customType: "regex",
+      managerFilePatterns: ["/^talos/patches/install\\.yaml$/"],
+      matchStrings: ["metal-installer/\\w+:(?<currentValue>v\\S+)"],
+      depNameTemplate: "siderolabs/talos",
+      datasourceTemplate: "github-releases",
+    },
+    {
+      description: "Kubernetes",
+      customType: "regex",
+      managerFilePatterns: ["/^talos/gen-config\\.sh$/"],
+      matchStrings: ['KUBERNETES_VERSION="(?<currentValue>.+?)"'],
+      depNameTemplate: "kubernetes/kubernetes",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+  ],
+
+  packageRules: [
+    {
+      description: "My website: right away. Its tag is a number that counts up, and then the commit",
+      matchPackageNames: ["ghcr.io/victors-ucll/vic-cv-site"],
+      versioning: "regex:^(?<major>\\d+)-[0-9a-f]{40}$",
+      minimumReleaseAge: null,
+      schedule: ["at any time"],
+    },
+    {
+      description: "The programs on my computer: together in one pull request, once a month",
+      matchManagers: ["mise"],
+      groupName: "tools",
+      schedule: ["* 0-9 1 * *"],
+    },
+    {
+      description: "The programs of the workflows: the same. Renovate has a new version every day",
+      matchFileNames: [".github/tools.env"],
+      groupName: "workflow tools",
+      schedule: ["* 0-9 1 * *"],
+    },
+    {
+      description: "Talos and Kubernetes: a small update never hides behind a big one, and merging isn't enough",
+      matchPackageNames: ["siderolabs/talos", "kubernetes/kubernetes"],
+      separateMinorPatch: true,
+      schedule: ["* 0-9 * * 1"],
+      prBodyNotes: ["**Merging this changes nothing on the laptop.** The commands are in the README, under \"Updates\"."],
+    },
+    {
+      matchPackageNames: ["siderolabs/talos"],
+      groupName: "Talos",
+    },
+    {
+      matchPackageNames: ["kubernetes/kubernetes"],
+      groupName: "Kubernetes",
+    },
+  ],
+}

@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NODE_IP="${NODE_IP:-192.168.0.50}"
+KUBERNETES_VERSION="1.37.1" # without this, a rebuild gets the version that talosctl likes best
 OUT="$HOME/viclab-gen/generated"
 mkdir -p "$OUT" && chmod 700 "$HOME/viclab-gen" "$OUT"
 
@@ -11,6 +12,7 @@ chmod 600 "$OUT/secrets.yaml"
 
 talosctl gen config viclab "https://$NODE_IP:6443" \
   --with-secrets "$OUT/secrets.yaml" \
+  --kubernetes-version "$KUBERNETES_VERSION" \
   --config-patch @talos/patches/install.yaml \
   --config-patch @talos/patches/network.yaml \
   --config-patch @talos/patches/network-policies.yaml \
