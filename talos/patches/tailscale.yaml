@@ -1,0 +1,10 @@
+# vicLab in my own private network (Tailscale), so I can manage it from anywhere. The program itself is in the
+# Talos image (schematic.yaml). There is no key here: it logs in with a link, see docs/adr/0005.
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: tailscale
+environment:
+  - TS_HOSTNAME=talos-cp-01 # this name is already in the certificates of Talos and Kubernetes
+  - TS_USERSPACE=true # my devices can reach vicLab, but nothing on vicLab can reach my devices
+  - TS_AUTH_ONCE=true # stay logged in after a restart
+  - TS_BOOT_TIMEOUT=10m # how long the login link works, the standard is 1 minute
