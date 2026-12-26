@@ -121,11 +121,12 @@ it needs is part of the Talos config, not a manual `kubectl label`.
 Every version is pinned, and Renovate opens a pull request when there is a newer one: once a week for most things,
 every morning for my website ([`renovate.json5`](.github/renovate.json5)). I read it and merge it, and Argo CD does the rest.
 
-Argo CD can't update what it runs on, so Talos and Kubernetes need one more command after the merge:
+Argo CD can't update what it runs on, so Talos and Kubernetes need one more command after the merge.
+Talos goes first, because it decides [which Kubernetes versions](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix) work (1.14 goes up to 1.37):
 
 ```bash
 git switch main && git pull && mise install   # talosctl should have the new version too
-# Talos: the laptop restarts. Never skip a minor version (1.14 to 1.15 is fine, to 1.16 isn't)
+# Talos: the laptop restarts. Go to the newest 1.14 before 1.15, and never skip a minor version
 talosctl -n 192.168.0.50 upgrade --image "$(grep -o 'factory.talos.dev.*' talos/patches/install.yaml)"
 # Kubernetes: the version is in talos/gen-config.sh
 talosctl -n 192.168.0.50 upgrade-k8s --to <version>

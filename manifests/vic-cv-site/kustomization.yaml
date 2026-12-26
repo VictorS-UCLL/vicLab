@@ -6,6 +6,7 @@ resources:
   - networkpolicy.yaml
   - service.yaml
 images:
-  # The tag is the commit of the website that was built. To deploy another version, change only this line.
+  # The tag is a number that counts up, and then the commit of the website. Renovate opens a pull request for a
+  # new one. To deploy another version, change only this line.
   - name: ghcr.io/victors-ucll/vic-cv-site
     newTag: "2b79b8cd534acc50978874a8ee7bcf6b0537c4f1"
