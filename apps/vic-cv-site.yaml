@@ -1,0 +1,19 @@
+# My personal website. The code and the image come from github.com/VictorS-UCLL/vic-cv-site.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vic-cv-site
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VictorS-UCLL/vicLab.git
+    targetRevision: main
+    path: manifests/vic-cv-site
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vic-cv-site
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

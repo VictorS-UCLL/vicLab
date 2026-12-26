@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vic-cv-site
+  labels:
+    # The strictest level: Kubernetes refuses pods here that ask for more rights than they need.
+    # This app will be on the internet, so it gets more than Talos' default, 'baseline'.
+    pod-security.kubernetes.io/enforce: restricted

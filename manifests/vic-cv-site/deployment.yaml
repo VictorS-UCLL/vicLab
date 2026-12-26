@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vic-cv-site
+  namespace: vic-cv-site
+spec:
+  # One is enough on a single node. During an update the new pod has to be ready before the old one stops.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vic-cv-site
+  template:
+    metadata:
+      labels:
+        app: vic-cv-site
+    spec:
+      automountServiceAccountToken: false # a website has no business with the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault # only the system calls that normal programs use
+      containers:
+        - name: nginx
+          image: ghcr.io/victors-ucll/vic-cv-site # the tag is in kustomization.yaml
+          ports:
+            - name: http
+              containerPort: 8080
+          # Ready: may it get visitors? Live: does it still answer, or should it be restarted?
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi # it uses about 25
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp # the only place where nginx can write, for its temporary files
+          emptyDir: {}
