@@ -24,7 +24,11 @@ flowchart LR
         talos[Talos Linux<br/>no SSH, API only] --> k8s[Kubernetes]
         argo[Argo CD] -->|applies apps/ + manifests/| k8s
         k8s --> pods[storage · GPU plugin · apps]
+        tunnel[cloudflared] --> site[my website]
     end
+
+    visitor([visitor]) -->|vic-lab.dev| cf[Cloudflare]
+    tunnel <-->|opened from the inside| cf
 
     me([me]) -->|branch, PR, merge| repo[(GitHub<br/>vicLab · main)]
     me -->|talosctl<br/>talos/ config| talos
@@ -60,6 +64,8 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 | Argo CD | Syncs the cluster with `apps/` on `main`. Manages itself too. | chart 10.18.0 |
 | local-path-provisioner | Default StorageClass. Volumes live on a dedicated Talos user volume, so a Talos reset doesn't wipe them. | v0.0.37 |
 | NVIDIA device plugin + RuntimeClass | Lets pods ask for the GPU. Driver: NVIDIA open kernel modules (580 LTS) as a Talos extension. | chart 0.20.2 |
+| vic-cv-site | [My website](https://vic-lab.dev), built in [its own repo](https://github.com/VictorS-UCLL/vic-cv-site). | the commit in `kustomization.yaml` |
+| cloudflared | The way in for visitors: a Cloudflare Tunnel, so my home network has no open port. | 2026.12.2 |
 | claude-access | Read-only identity for AI tooling: can look, can't change anything, can't read Secrets. | — |
 
 ## Roadmap
@@ -67,12 +73,15 @@ one power supply and one network card. Fast, boring rebuilds from git beat fake 
 - [x] **Bare-metal Talos.** Proxmox removed, GPU working in pods ([ADR 0002](docs/adr/0002-bare-metal-talos-no-proxmox.md))
 - [x] **GitOps.** One-command bootstrap, app of apps, Argo CD managing itself
 - [x] **Read-only access for AI agents.** Claude Code can inspect the cluster, changes go through PRs
-- [ ] **Exposure.** Envoy Gateway (Gateway API) and a Cloudflare Tunnel, so nothing needs an open port
+- [x] **My website, online.** Through a Cloudflare Tunnel, so nothing needs an open port ([ADR 0003](docs/adr/0003-cloudflare-tunnel-config-in-git.md))
+- [ ] **Network policies.** Every app can only reach what it needs, starting with the two that face the internet
+- [ ] **Automatic updates.** A new version of the website opens a PR here
 - [ ] **Admin access over Tailscale only.** Argo CD, Grafana and the cluster APIs never touch the internet
 - [ ] **Monitoring.** kube-prometheus-stack
-- [ ] **Apps.** My portfolio site, and Syncthing as the always-on sync hub for my notes
+- [ ] **Syncthing,** as the always-on sync hub for my notes
 - [ ] **Local LLMs.** Ollama on the GTX 1650, with my desktop's RTX 4080 as the main endpoint over Tailscale
 - [ ] **Backups and a real DR drill.** Wipe it, rebuild it from git, time it
+- [ ] **Envoy Gateway (Gateway API).** Once there are enough apps to need real routing
 
 Details live in the [issues](https://github.com/VictorS-UCLL/vicLab/issues).
 
@@ -100,7 +109,7 @@ talosctl bootstrap                        # once, ever
 talosctl kubeconfig ~/viclab-gen/kubeconfig && export KUBECONFIG=~/viclab-gen/kubeconfig
 rm -rf ~/viclab-gen/generated             # plaintext secrets: keep only talosconfig + kubeconfig
 
-# 4. Hand over to git
+# 4. Hand over to git. Also puts the key of the Cloudflare Tunnel in the cluster
 ./bootstrap/install.sh
 ```
 
@@ -129,6 +138,8 @@ AGENTS.md                rules for AI agents working in this repo
   The age key never touches the repo: it lives on my workstation and in my password manager.
 - **Admin credentials stay off the repo.** The talosconfig and kubeconfig live only on my workstation.
   Rendered machine configs contain plaintext secrets, so they're written outside the repo and deleted after use.
+- **One way in.** The only public addresses are the ones in `manifests/cloudflared/config.yaml`.
+  Everything else gets a 404, and the tunnel is opened from the inside.
 - **Everything is pinned.** Helm charts, Kustomize refs, the Talos version and its extensions. No `latest`.
 - **Privilege is the exception.** Talos enforces the `baseline` pod security level. Only the two
   namespaces that need host access (local storage, GPU plugin) are labelled `privileged`.

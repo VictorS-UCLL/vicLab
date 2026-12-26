@@ -1,0 +1,8 @@
+# Which address goes to which app. An app that isn't in this list can't be reached from the internet.
+tunnel: viclab
+credentials-file: /etc/cloudflared/creds/credentials.json # the only secret, see docs/adr/0003
+metrics: 0.0.0.0:2000 # also answers on /ready, for the health checks in deployment.yaml
+ingress:
+  - hostname: vic-lab.dev
+    service: http://vic-cv-site.vic-cv-site # Service.namespace, inside the cluster
+  - service: http_status:404 # everything else. cloudflared wants a last rule without a hostname

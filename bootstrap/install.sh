@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-command bootstrap:  ./bootstrap/install.sh
-# Needs: kubectl + helm, KUBECONFIG pointing at the vicLab cluster. Safe to re-run.
+# Needs: kubectl + helm + sops, the age key, KUBECONFIG pointing at the vicLab cluster. Safe to re-run.
 # The repo is public, so Argo CD needs no credentials to read it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,7 +18,12 @@ helm upgrade --install argocd argo/argo-cd \
   --version "$ARGOCD_CHART_VERSION" \
   --namespace argocd --create-namespace --wait
 
-# 2. Hand over to Git. From here on, everything comes from apps/ on main.
+# 2. The key of the Cloudflare Tunnel. It is encrypted in Git and Argo CD can't decrypt it (docs/adr/0003).
+#    A Secret needs its namespace first. Argo CD takes that over in the next step.
+kubectl apply -f manifests/cloudflared/namespace.yaml
+sops decrypt manifests/cloudflared/credentials.sops.yaml | kubectl apply -f -
+
+# 3. Hand over to Git. From here on, everything comes from apps/ on main.
 kubectl apply -f apps/root.yaml
 
 echo
