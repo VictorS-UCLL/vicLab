@@ -9,4 +9,4 @@ images:
   # The tag is a number that counts up, and then the commit of the website. Renovate opens a pull request for a
   # new one. To deploy another version, change only this line.
   - name: ghcr.io/victors-ucll/vic-cv-site
-    newTag: "16-f229e7ea5f6e67478ec3660496d0d440a246ac12"
+    newTag: "21-bc896f702c85e6832863d8249f0bb7524c8a40f2"
